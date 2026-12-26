@@ -1,0 +1,9 @@
+pandas
+numpy
+scipy
+matplotlib
+scikit-learn
+hmmlearn
+statsmodels
+arch
+numba

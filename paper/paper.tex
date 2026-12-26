@@ -1,0 +1,371 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{setspace}
+\usepackage[authoryear,round]{natbib}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=footnotesize,labelfont=bf}
+\setstretch{1.05}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\emergencystretch=5em\sloppy
+\setlength{\parskip}{4pt}
+
+\title{\textbf{Do Technical Regimes Carry Information?\\Evidence from Hourly Bitcoin Data, 2018--2026}}
+\author{Hripsime Isakhanyan\\ \small Independent researcher (no affiliation) \\ \small hripsimeisakhanyan3@gmail.com}
+\date{\small December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Technical traders routinely condition their strategies on a market regime---bullish, bearish or flat---identified with simple rules such as moving-average alignment and the Average Directional Index (ADX). We ask whether such practitioner regimes carry out-of-sample information in hourly BTC/USDT data (77{,}464 bars, January 2018--November 2026), how they compare with a Gaussian hidden Markov model (HMM), and whether textbook parameters are special. Six textbook strategies are evaluated raw and regime-filtered on a fixed 2018--21/2022--26 split, net of costs, with block-bootstrap tests and Holm correction. Raw EMA-crossover trend-following worked in 2018--21 (Sharpe ratio 1.08 versus 0.38 for buy-and-hold) but not in 2022--26 ($-0.15$; the decline has a bootstrap 95\% CI of $[0.04,2.42]$). Regime filters hurt the EMA crossovers and improve mean-reversion strategies in 11 of 12 comparisons, but none of 36 survives Holm correction; HMM regimes mainly track volatility, also when re-fitted walk-forward; textbook parameters are not special. A behavioural model of Brownian motion with sentiment-driven momentum and reversal reproduces the variance-ratio profile of hourly returns. The momentum gain is $+0.14$ in calm and $-0.12$ in turbulent markets in 2018--21 and about zero in 2022--26, far below the gains at which a nonlinear sentiment model turns unstable or chaotic (about 20 and 40 times below for an illustrative parameter set; at least 3 and more than 13 times below across 1{,}000 random parameter sets), although BDS tests reject i.i.d.\ noise. Price impact per dollar of order flow fell about 17-fold from 2018 to 2025--26 and is positively, but not robustly, related to trend-following profit, and any self-fulfilling drift tied to focal parameters is bounded at roughly \$7k--\$17k of net flow per hour.
+\end{abstract}
+
+\section{Introduction}
+Discretionary and systematic traders alike are taught to ``trade the regime'': follow the trend when the market trends, fade extremes when it ranges, and stay out when conditions are unclear. The regimes in question are rarely estimated with statistical models. They are defined by compact rules---price above a 50-period exponential moving average (EMA), a short EMA above a long one, ADX above 20---that are widely published and, presumably, widely used. This raises two questions. First, do such folk regimes contain information that survives out-of-sample and after costs? Second, if many participants condition on the same rules and the same textbook parameters, could the rules work \emph{because} they are popular, a self-fulfilling prophecy \citep{merton1948} of the kind documented for support and resistance levels in foreign exchange \citep{osler2000,osler2003}?
+
+The academic literature on cryptocurrency regimes is dominated by statistical models, usually fitted to daily data \citep{koki2022,cortese2023}. The literature on technical analysis, in turn, mostly evaluates rules unconditionally \citep{brock1992,sullivan1999}. We connect the two on hourly BTC/USDT, a scale at which both regime models and rule-based filters are used in practice. Our research questions are:
+\begin{itemize}\setlength\itemsep{0pt}
+\item \textbf{RQ1.} Do rule-based regimes (bullish/bearish/flat) separate subsequent returns, and how do they relate to data-driven HMM regimes?
+\item \textbf{RQ2.} Does restricting classic technical strategies to the ``appropriate'' regime (trend-following in trends, mean-reversion in flat markets) improve them, and does an agreement-based hybrid of rule and HMM regimes do better?
+\item \textbf{RQ3.} Is there evidence that textbook parameters are special (the self-fulfilling-prophecy hypothesis), and what behavioural mechanism could produce such an effect?
+\item \textbf{RQ4.} Is hourly BTC/USDT better described as Brownian motion with weak, state-dependent sentiment feedback, and how far is it from the chaotic regime that behavioural models allow?
+\end{itemize}
+Our contributions are a controlled comparison of rule-based, HMM and hybrid regime filters across six standard strategies with a pre-fixed out-of-sample split, explicit multiple-testing control, a permutation test for the special status of focal parameter values, and a behavioural model of Brownian motion with sentiment-driven momentum, reversal and switching, which we use to locate BTC relative to chaos and, with price impact measured from order flow, to bound self-fulfilment and examine the decay of the edge. The analysis is deliberately simple and reproducible from one public Binance data file and the released code.
+
+\paragraph{Summary of findings.} (i) Rule-based regimes order subsequent returns correctly but weakly; HMM regimes mostly track volatility and reverse out of sample. (ii) Regime filters hurt EMA crossovers and tend to help mean-reversion strategies, but no effect survives Holm correction and almost no filtered strategy is profitable after costs. (iii) Textbook parameters are not special. (iv) Hourly BTC is close to Brownian motion with weak, volatility-dependent feedback, far from the chaotic regime of the behavioural model; the EMA 20/50 edge disappeared after 2021, as did price impact per dollar of order flow, though the two cannot be causally separated here.
+
+\section{Related work}
+\paragraph{Regime models.} Regime-switching models date to \citet{hamilton1989}; HMMs and their filtering algorithm are reviewed in \citet{rabiner1989}. For cryptocurrencies, \citet{koki2022} study the predictability of cryptocurrency returns with Bayesian hidden Markov models, and \citet{cortese2023} use a sparse statistical jump model to identify regimes in cryptocurrency returns from a large feature set. Both work mainly with daily data and judge models by statistical fit or forecasting accuracy, not by the performance of rules traders actually use.
+
+\paragraph{Technical analysis.} \citet{brock1992} found that simple moving-average and range-breakout rules had predictive power for the Dow Jones index; \citet{sullivan1999} showed that such results must be corrected for data snooping across the universe of rules examined; \citet{lo2000} formalised chart-pattern recognition. Indicators used here follow \citet{wilder1978} (RSI, ADX) and \citet{bollinger2002}.
+
+\paragraph{Decay and self-fulfilment.} Under the adaptive-markets view \citep{lo2004}, strategy profitability varies with the environment and with competition; \citet{mclean2016} document that stock-return predictors weaken after academic publication. \citet{osler2000,osler2003} attribute the predictive success of technical analysis in currency markets to clustering of stop-loss and take-profit orders at popular levels. This is the mechanism behind our RQ3. Positive-feedback trading \citep{delong1990} and delayed information diffusion \citep{hong1999} offer related channels through which popular strategies can move prices.
+
+\paragraph{Behavioural models, momentum and chaos.} Momentum is documented in equity cross-sections \citep{jegadeesh1993} and in time series across assets \citep{moskowitz2012}; behavioural explanations include under-reaction and overconfidence \citep{barberis1998,daniel1998,hong1999}. Heterogeneous-agent models with performance-based switching can generate chaos \citep{brock1998}. Random-walk departures are commonly assessed with variance ratios \citep{lo1988} and nonlinearity with the BDS test \citep{bds1996}.
+
+\section{Data}
+We use Binance BTC/USDT hourly candles (the file does not state whether they are spot or futures prices) from 1 January 2018 to 7 November 2026 (77{,}464 bars; open, high, low, close, volume, trades and taker-buy volume). The series has 27 gaps (maintenance windows), the longest 34 hours; indicators are computed on the observed bars without interpolation. A second file covering 2022 onward is a subset of the first and is not used. All results use log returns $r_t=\ln(C_t/C_{t-1})$.
+
+\paragraph{Split.} The sample is divided ex ante at 1 January 2022 into a \emph{development} period (2018--21; 34{,}943 bars), used to fit the HMM, and an \emph{out-of-sample} period (2022--26; 42{,}521 bars). Rule-based regimes and technical strategies have no fitted parameters---textbook values are fixed in advance---so both periods are, for them, equally out-of-sample; we report both to show how performance changes over time. The two periods differ markedly in market conditions: 2018--21 contains the 2018 bear market and the 2020--21 bull run; 2022--26 contains the 2022 crash and the 2024--25 highs.
+
+\section{Methods}
+\subsection{Regime classifiers}
+All regimes $g_t\in\{-1,0,+1\}$ (bearish, flat, bullish) use only information available at the close of bar $t$.
+
+\paragraph{Rule-based (``scalper'') regime.} With $\mathrm{EMA}_n$ the exponential moving average of closes and $\mathrm{ADX}_{14}$ Wilder's directional index,
+\begin{equation}
+g_t=\begin{cases}
++1 & C_t>\mathrm{EMA}_{50}\ \wedge\ \mathrm{EMA}_{20}>\mathrm{EMA}_{50}\ \wedge\ \mathrm{ADX}_{14}>20,\\
+-1 & C_t<\mathrm{EMA}_{50}\ \wedge\ \mathrm{EMA}_{20}<\mathrm{EMA}_{50}\ \wedge\ \mathrm{ADX}_{14}>20,\\
+\ \ 0 & \text{otherwise.}
+\end{cases}
+\end{equation}
+The thresholds are conventional and were not tuned.
+
+\paragraph{Feature plane.} Let $\sigma_t$ be the standard deviation of hourly returns over the last 24 bars (the \emph{volatility}), $\tau_t=\sum_{i=0}^{23}r_{t-i}\big/(\sigma_t\sqrt{24})$ the 24-hour return in units of its own volatility (the \emph{trend}), and $\ell_t=r_t/\sigma_t$ the standardised last-bar return. Figure~\ref{fig:plane} analyses the plane of $\sigma_t$ against the last-bar return $r_t$ (quintile bins formed on the development period) and Figure~\ref{fig:regplane} shows regimes in the $(\tau_t,\sigma_t)$ plane.
+
+\paragraph{HMM regime.} A three-state Gaussian HMM with full covariance is fitted by EM on the standardised vector $x_t=(\ln\sigma_t,\tau_t,\ell_t)$, using development-period data only (standardisation constants included). To avoid look-ahead we use \emph{filtered} state probabilities from the forward algorithm, not the smoothed posteriors returned by default in common libraries, and take the most probable state at each bar. States are named by their mean $\tau_t$ in the development period: highest = bullish, lowest = bearish, remaining = flat. Parameters are frozen for 2022--26.
+
+\paragraph{Hybrid.} The hybrid acts on a directional regime only if the rule-based and HMM classifiers agree; otherwise it declares flat.
+
+\subsection{Technical strategies and regime filters}
+Six strategies produce a raw position $p_t\in\{-1,0,+1\}$ at the close of bar $t$: \emph{trend-following}---EMA 20/50 crossover, EMA 50/200 crossover, MACD (12, 26, 9) signal-line crossover, and Donchian breakout (55-bar entry, 27-bar exit); \emph{mean-reversion}---RSI(14) (long below 30, short above 70, exit at 50) and Bollinger bands (20, 2) (enter beyond $\pm2$ standard deviations, exit at the mean). Parameters are textbook defaults, fixed ex ante.
+
+Regime filtering follows the logic traders use: a trend-following position is kept only when it agrees with the regime ($\tilde p_t=p_t\mathbf 1[p_t=g_t]$), and a mean-reversion position only in a flat regime ($\tilde p_t=p_t\mathbf 1[g_t=0]$). We also test a \emph{playbook} that trades EMA 20/50 in directional regimes and Bollinger reversion in flat regimes. Each strategy is run raw and with each of the three classifiers.
+
+\subsection{Evaluation and inference}
+A position set at the close of bar $t$ earns $\rho_{t+1}=p_t\,r_{t+1}-\kappa\,|p_t-p_{t-1}|$, where $\kappa$ is the one-way cost (1, 5 or 10 basis points; 5 is the baseline). Positions are unit-sized, long/short, unlevered, and filled at the bar close without slippage. Sharpe ratios are annualised with $\sqrt{8760}$.
+
+\paragraph{Does a filter help?} For each strategy, filter and period we form the per-bar difference between filtered and raw net returns, aggregate it to daily sums, and test whether its mean is zero with a circular block bootstrap (10-day blocks, 3{,}000 resamples, two-sided). Across the 36 comparisons (6 strategies $\times$ 3 filters $\times$ 2 periods) we control the family-wise error rate with Holm's procedure \citep{holm1979}.
+
+\paragraph{Are textbook parameters special?} For a main parameter $n$ of four strategy families (price versus EMA$(n)$, $n=10,\dots,300$; RSI$(n)$, $n=5,\dots,40$; Bollinger$(n,2)$, $n=10,\dots,60$; Donchian$(n)$, $n=10,\dots,120$) we compute the gross (cost-free) Sharpe ratio $S_n$ and the \emph{local excess} $e_n=S_n-\overline{S}_{N(n)}$, where $N(n)$ comprises the values within $\max(2,0.1n)$ of $n$. The focal set $F$ consists of the textbook values EMA 20, 50, 100, 200; RSI 14; Bollinger 20; Donchian 20, 50. Under the self-fulfilling hypothesis the mean of $e_n$ over $F$ should be positive; we compare it with 20{,}000 random draws of eight non-focal values.
+
+\paragraph{Brownian benchmark, momentum gain and nonlinearity (Section~\ref{sec:model}).} Under Brownian motion the variance ratio $\mathrm{VR}(q)=\mathrm{Var}(r_t^{(q)})/(q\,\mathrm{Var}(r_t))$ equals one, tested with the heteroskedasticity-robust statistic of \citet{lo1988}. The \emph{momentum gain} $a$ is the slope in $r_{t+1}=c+a\,m_t+\varepsilon_{t+1}$, where $m_t=\lambda m_{t-1}+(1-\lambda)r_t$ is an exponentially weighted trend belief; $\lambda$ is chosen from $\{0.5,0.8,0.9,0.95,0.98,0.99\}$ by in-sample $R^2$ in 2018--21 (giving $\lambda=0.5$) and standard errors are Newey--West with 24 lags. We also estimate $a$ within volatility terciles (cut-offs from 2018--21) and within rule-based regimes. Finally the BDS test \citep{bds1996} is applied by calendar year to returns standardised by a GARCH(1,1)-$t$ fit; its null is i.i.d.\ residuals, so rejection signals nonlinear dependence of unspecified form.
+
+\section{Results}
+\subsection{Regimes in the feature plane (RQ1)}
+Figure~\ref{fig:plane} plots next-bar returns against volatility and the last-bar return. In the highest volatility quintile there is a weak reversal effect: the correlation between the last-bar return and the next-bar return is $-0.063$ in 2018--21 (block-bootstrap 95\% CI $[-0.090,-0.036]$, $n=6{,}984$) and $-0.031$ in 2022--26 (CI $[-0.085,0.020]$, $n=1{,}999$). The sign is stable but the effect is insignificant out of sample, and across all 25 cells the 2018--21 and 2022--26 cell means are almost uncorrelated (Spearman $0.09$). The most visible cell (largest drop in the highest-volatility quintile, followed by a bounce of about $+11$ and $+10$ bp per hour in the two periods) should be read with caution: one or two cells with $|t|>2$ are expected among 25 by chance.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig1_feature_plane.png}
+\caption{Feature plane. Left and middle: mean next-bar return (bp) by 24-hour volatility quintile (x) and last-bar return quintile (y), development (left) and out-of-sample (middle) periods, with $t$-statistics. Right: mean next-24-hour return in the (volatility, last-bar return) plane, 2022--26.}
+\label{fig:plane}
+\end{figure}
+
+Figure~\ref{fig:regplane} shows where each classifier places bars in the trend--volatility plane. The rule-based classifier splits the plane \emph{horizontally}, by trend. The HMM splits it \emph{vertically}, by volatility: its ``bearish'' state is the high-volatility cloud. Table~\ref{tab:diag} quantifies the consequences. Rule-based regimes order subsequent 24-hour returns monotonically in both periods (bullish $>$ flat $>$ bearish: $+17.0/+8.1/+1.2$ bp in 2018--21 and $+9.1/+3.0/-3.8$ bp in 2022--26), although the spreads are small relative to hourly volatility and we make no significance claim for these descriptive means. The HMM regimes are far more persistent (mean durations 30--55 hours versus 11--17), but their ordering is correct only in the development period ($+18.1/+15.8/-9.0$ bp) and \emph{reverses} out of sample ($-5.3/+2.4/+31.8$ bp): the bearish state (about 10\% of out-of-sample bars) is a high-volatility state that is followed by rebounds. The hybrid agrees on a directional regime only for roughly 12\% (bullish) and 4\% (bearish) of out-of-sample bars.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{fig2_regimes_in_feature_space.png}
+\caption{Regimes in the trend--volatility plane (random sample of 6{,}000 bars from 2022--26). The rule-based regimes split by trend, the HMM mostly by volatility.}
+\label{fig:regplane}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Regime diagnostics. Share of bars (\%), mean subsequent 24-hour return (bp) per regime in each period, and mean regime duration (hours, full sample).}
+\label{tab:diag}
+\begin{tabular}{llrrrrr}
+\toprule
+ & & \multicolumn{2}{c}{2018--21} & \multicolumn{2}{c}{2022--26} & \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Classifier & Regime & Share & 24h ret. & Share & 24h ret. & Dur. \\
+\midrule
+Rule & Bullish & 30.9 & +17.0 & 29.4 & +9.1 & 17 \\
+ & Flat & 37.5 & +8.1 & 39.5 & +3.0 & 11 \\
+ & Bearish & 31.7 & +1.2 & 31.2 & -3.8 & 17 \\
+\addlinespace
+HMM & Bullish & 36.6 & +18.1 & 34.5 & -5.3 & 30 \\
+ & Flat & 31.1 & +15.8 & 55.5 & +2.4 & 55 \\
+ & Bearish & 32.3 & -9.0 & 10.0 & +31.8 & 46 \\
+\addlinespace
+Hybrid & Bullish & 12.9 & +33.9 & 11.9 & -4.8 & 13 \\
+ & Flat & 73.9 & +5.2 & 84.0 & +1.1 & 53 \\
+ & Bearish & 13.2 & +3.5 & 4.1 & +57.1 & 16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Raw strategies and regime filters (RQ2)}
+Table~\ref{tab:sharpe} reports net Sharpe ratios at 5 bp per side. \emph{Raw EMA-crossover trend-following worked, then stopped.} EMA 20/50 earned a Sharpe ratio of 1.08 in 2018--21 against 0.38 for buy-and-hold, and $-0.15$ in 2022--26 against 0.20; EMA 50/200 fell from 0.45 to 0.17. Both mean-reversion strategies lose in both periods at textbook parameters (RSI 14: $-0.86$ and $-1.03$; Bollinger: $-1.15$ and $-1.28$).
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Net Sharpe ratio (5 bp per side) of raw and regime-filtered strategies. Bold marks the best variant of each strategy in each period.}
+\label{tab:sharpe}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & \multicolumn{4}{c}{2018--21} & \multicolumn{4}{c}{2022--26} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Strategy & Raw & Rule & HMM & Hyb. & Raw & Rule & HMM & Hyb. \\
+\midrule
+EMA 20/50 cross & \textbf{1.08} & 0.44 & 0.54 & 0.22 & \textbf{-0.15} & -0.32 & -0.76 & -0.84 \\
+EMA 50/200 cross & \textbf{0.45} & 0.27 & 0.29 & 0.06 & \textbf{0.17} & -0.14 & -0.63 & -0.46 \\
+MACD 12/26/9 & -0.15 & \textbf{0.34} & -0.04 & 0.10 & -1.30 & -0.67 & -1.00 & \textbf{-0.29} \\
+Donchian 55/27 & -0.17 & \textbf{0.00} & -0.18 & -0.09 & -0.11 & \textbf{0.14} & -0.25 & -0.22 \\
+RSI 14 (30/70) & \textbf{-0.86} & -1.00 & -1.88 & -1.14 & -1.03 & \textbf{-0.35} & -1.43 & -1.22 \\
+Bollinger 20,2 & -1.15 & \textbf{-1.04} & -2.27 & -1.17 & \textbf{-1.28} & -1.28 & -1.94 & -1.56 \\
+Playbook (EMA 20/50 + Boll.) & -- & \textbf{0.22} & -0.17 & -0.50 & -- & \textbf{-0.50} & -1.71 & -1.64 \\
+\midrule
+Buy \& hold & \multicolumn{4}{c}{0.38} & \multicolumn{4}{c}{0.20} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Effect of the filters.} Table~\ref{tab:gain} gives the annualised change in log return relative to the raw strategy. The effect depends on the strategy family. For the two EMA crossovers the filter hurts in all 12 comparisons; this is unsurprising because the regime rule is itself built from EMA alignment, so the filter adds little information and, by toggling positions with the regime, raises turnover (EMA 20/50 under the rule filter: about 620 position changes per year versus 340 raw in 2022--26). For MACD the filter helps in all six comparisons and for Donchian in four of six; for MACD part of the gain reflects lower turnover (about 1{,}330 position changes per year raw versus 650 with the rule filter). For the mean-reversion strategies, filtering to flat regimes raises returns in 11 of 12 comparisons, and the rule-based filter does so in all four (RSI and Bollinger, both periods). Most of these strategies nevertheless stay unprofitable net of costs (Table~\ref{tab:sharpe}).
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Change in annualised log return (percentage points) from regime filtering, relative to the raw strategy, at 5 bp per side. $^{*}$: raw bootstrap $p<0.05$. No entry survives Holm correction over the 36 comparisons.}
+\label{tab:gain}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{2018--21} & \multicolumn{3}{c}{2022--26} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Strategy & Rule & HMM & Hyb. & Rule & HMM & Hyb. \\
+\midrule
+EMA 20/50 cross & -57$^{*}$ & -54$^{*}$ & -76$^{*}$ & -6 & -16 & -15 \\
+EMA 50/200 cross & -20 & -19 & -34 & -14 & -28 & -20 \\
+MACD 12/26/9 & +31 & +10 & +17 & +44$^{*}$ & +35 & +59$^{*}$ \\
+Donchian 55/27 & +12 & +2 & +8 & +10 & -2 & 0 \\
+RSI 14 (30/70) & +36 & +18 & +8 & +31$^{*}$ & +11 & +3 \\
+Bollinger 20,2 & +45$^{*}$ & +28 & +21 & +26 & +8 & -1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Statistical reliability.} Seven of the 36 comparisons have raw $p<0.05$ (versus about 1.8 expected under a global null, though the tests are not independent): three negative (EMA 20/50 in 2018--21 under each filter) and four positive (MACD with the rule and hybrid filters and RSI with the rule filter in 2022--26, Bollinger with the rule filter in 2018--21). \textbf{None survives Holm correction}; the smallest adjusted $p$-value is 0.096 (a negative effect), and 0.14 for the best positive effect. The evidence for any beneficial filter is therefore suggestive at best.
+
+\paragraph{Walk-forward HMM.} A single HMM fitted on 2018--21 may be stale by 2026, so we repeat the HMM and hybrid filters with a model re-fitted every January on all earlier data (filtered probabilities only; states labelled with training data only). The conclusions do not change: the walk-forward HMM labels 38\% of 2022--26 bars bullish, 50\% flat and 11\% bearish, and its filters still lower the Sharpe ratio of both EMA crossovers ($-0.53$ and $-0.43$, against $-0.15$ and $0.17$ raw) and leave the mean-reversion strategies unprofitable ($-1.3$ to $-2.0$ for the HMM filter). One cell stands out, MACD with the walk-forward hybrid filter (annualised gain $+56$ points, raw $p=0.004$), but with these 12 extra comparisons added to the original 36 the smallest Holm-adjusted $p$-value over all 48 is 0.13, and, as for MACD in Table 3, part of the gain plausibly reflects lower turnover (not tested separately here). Results are in \texttt{walkforward\_hmm.csv}.
+
+\paragraph{HMM and hybrid versus rules.} Among the three filters, the rule-based classifier gives the highest Sharpe ratio in 9 of the 12 strategy--period cells of Table~\ref{tab:sharpe} (HMM in 2, hybrid in 1), and the HMM the lowest in 9 of 12, consistent with its states measuring volatility rather than direction (Figure~\ref{fig:regplane}). The hybrid cuts exposure sharply but is the best filter only for MACD in 2022--26. The playbook (EMA 20/50 in trends, Bollinger in flat markets) achieves a Sharpe ratio of 0.22 in 2018--21 and $-0.50$ in 2022--26 with the rule regime, no better than its best component alone.
+
+
+\paragraph{Costs.} Results are sensitive to the cost assumption (full grid in the supplementary file \texttt{ta\_comparison.csv}). In 2022--26, at 1 bp per side the rule-filtered Donchian strategy has a Sharpe ratio of 0.57, rule-filtered RSI 0.31 and raw EMA 20/50 0.12, but at 10 bp every configuration except raw EMA 50/200 (0.07) is negative. A strategy that trades several hundred times per year needs low-fee, limit-order execution to be viable at hourly frequency.
+
+
+\subsection{Are textbook parameters special? (RQ3)}
+Figure~\ref{fig:focal} shows gross Sharpe ratios across parameter values, with textbook values marked. Performance varies smoothly with the parameter: the price-versus-EMA rule shows a broad hump for medium-to-slow EMAs in 2018--21 that flattens in 2022--26, and no spike appears at the popular values 20, 50, 100 or 200. Pooled over the eight focal values, the mean local excess is $+0.039$ Sharpe in 2018--21 (permutation $p=0.23$) and $+0.018$ in 2022--26 ($p=0.45$). We therefore find no evidence that conventional parameter choices are privileged.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig4_focal_parameters.png}
+\caption{Gross Sharpe ratio as a function of the main parameter $n$. Dots mark textbook values.}
+\label{fig:focal}
+\end{figure}
+
+\section{Psychology, Brownian motion, momentum and chaos}
+\label{sec:model}
+A random walk, i.e.\ Brownian motion, is the benchmark of an efficient market \citep{bachelier1900}. Behavioural finance predicts structured departures from it: under-reaction produces momentum, over-reaction produces reversal, and imitation of whatever has recently worked produces switching between the two. When the switching is strong enough the resulting dynamics can be chaotic \citep{brock1998}. This section builds a model with these ingredients, derives approximate formulas, and asks where hourly BTC/USDT actually sits.
+
+\subsection{Psychological foundations}
+Table~\ref{tab:psy} maps each psychological mechanism to a model parameter and an observable prediction. The mechanisms are hypotheses about participants; we only observe prices.
+
+\begin{table}[!htbp]
+\centering\footnotesize
+\caption{From psychology to parameters and testable predictions.}
+\label{tab:psy}
+\begin{tabular}{p{3.0cm}p{3.7cm}p{2.5cm}p{4.9cm}}
+\toprule
+Mechanism & Psychology & Parameter & Observable prediction \\
+\midrule
+Under-reaction, self-attribution \citep{barberis1998,daniel1998} & Slow belief updating; overconfidence in own signals & Momentum gain $a>0$, memory $\lambda$ & Positive short-lag autocorrelation, $\mathrm{VR}(q)>1$ \\
+Over-reaction, panic \citep{kahneman1979} & Extreme news over-weighted; losses loom larger than gains & $a<0$ in turbulent states & Negative autocorrelation, $\mathrm{VR}(q)<1$ when volatility is high \\
+Performance chasing, herding \citep{bikhchandani1992} & Imitation of recently successful rules & Intensity of choice $\beta$, share $n_t$ & Volatility clustering, episodic regimes, nonlinear dependence (BDS) \\
+Anchoring on fair value \citep{tversky1974} & Beliefs about a ``fair'' price adjust slowly & Reversion $\theta$, anchor speed $\nu$ & Mean reversion of long deviations \\
+Focal points, attention \citep{schelling1960} & Coordination on round, textbook values & Focality $f(n)$ & Premium at textbook parameters (Section~5.3) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Model: Brownian motion with sentiment-driven drift}
+Let $p_t=\ln P_t$. The baseline model is Brownian motion with a drift driven by perceived trend:
+\begin{equation}
+dp_t=a\,m_t\,dt+\sigma\,dW_t,\qquad dm_t=\zeta\,(dp_t-m_t\,dt),
+\label{eq:bm}
+\end{equation}
+where $m_t$ is the perceived trend (an exponentially weighted average of past returns with memory rate $\zeta=-\ln\lambda$ per hour) and $a$ is the \emph{momentum gain}: how strongly sentiment feeds back into price. A positive $a$ means that trends are extrapolated, a negative $a$ that they are faded, and $a=0$ is pure Brownian motion. Substitution gives $dm_t=-\zeta(1-a)\,m_t\,dt+\zeta\sigma\,dW_t$, an Ornstein--Uhlenbeck process that is stable if and only if $a<1$. In discrete time with hourly bars, $r_{t+1}=a\,m_t+\sigma\varepsilon_{t+1}$ and $m_t=\lambda m_{t-1}+(1-\lambda)r_t$, and for small $|a|$
+\begin{equation}
+\rho_k\approx a(1-\lambda)\,\varphi^{\,k-1},\quad \varphi=\lambda+(1-\lambda)a,\qquad
+\mathrm{VR}(q)\approx 1+2\sum_{k=1}^{q-1}\Big(1-\frac kq\Big)\rho_k .
+\label{eq:vr}
+\end{equation}
+First-order autocorrelation is thus about the gain times the recency weight, $\rho_1\approx a(1-\lambda)$. Momentum ($a>0$) gives $\mathrm{VR}>1$, reversal ($a<0$) gives $\mathrm{VR}<1$.
+
+\paragraph{Nonlinear sentiment extension.} To let traders switch between psychologies we replace the linear drift by
+\begin{align}
+r_{t+1}&=\sigma\varepsilon_{t+1}+\kappa\big[n_t\tanh(\gamma m_t)-(1-n_t)\tanh(\theta x_t)\big],\qquad x_{t+1}=\nu x_t+r_{t+1},\nonumber\\
+n_t&=\big(1+e^{-\beta u_t}\big)^{-1},\qquad u_{t+1}=\rho\,u_t+(1-\rho)\,S\,r_{t+1}\big[\tanh(\gamma m_t)+\tanh(\theta x_t)\big].
+\label{eq:nl}
+\end{align}
+Here $x_t$ is the deviation from a slowly adapting fair-value anchor, $n_t$ the share of trend-extrapolators, and $u_t$ their recent profit relative to contrarians (performance chasing); $\beta$ is the intensity of choice \citep{brock1998}. For small signals \eqref{eq:nl} linearises to \eqref{eq:bm} with $a=\kappa\gamma\bar n$.
+
+\subsection{Where does BTC sit relative to chaos?}
+With $\sigma=0$, \eqref{eq:nl} is a three-dimensional deterministic map. We vary the gain $a=\kappa\gamma\bar n$ for one illustrative parameter set ($\gamma=4.66$, $\theta=2.13$, $\lambda=0.48$, $\nu=0.79$, $\rho=0.54$, $S=5.0$, $\beta=0.1$). The fixed point loses stability at $a\approx3.2$ and chaotic windows (positive largest Lyapunov exponent, up to 0.27 per step) appear from $a\approx6.0$. This parameter set came from a random search over 300 bounded parameter sets, of which only one had a clearly positive exponent. Because one set is a weak basis for a general statement, we repeat the exercise on 1{,}000 random sets (see Figure~\ref{fig:chaos}(a); parameters drawn uniformly from $\gamma\in[0.5,6]$, $\theta\in[0.5,4]$, $\lambda,\rho\in[0.2,0.95]$, $\nu\in[0.3,0.95]$, $S\in[0.5,6]$, $\beta\in[0.05,2]$; gains $a\in[0.05,8]$; stability lost where the largest Lyapunov exponent exceeds $-0.01$, chaos where it exceeds $0.01$). The fixed point loses stability within this range in 27\% of the sets, at a median gain of 2.8, a 5th percentile of 1.4 and a minimum of 0.45; chaos appears in 7\% of the sets, never below $a=2.06$ (5th percentile 2.5, median 4.4). Chaos thus needs gains far above those of Table~\ref{tab:mom}, but the margin to instability, as opposed to chaos, is as small as about 3-fold in the least favourable draw.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig5_chaos_momentum.png}
+\caption{(a) How strong must sentiment feedback be to break the behavioural model? For each of 1{,}000 random parameter sets, the gain $a$ at which the model first becomes unstable (orange) or chaotic (red); the blue band marks the gains estimated for hourly BTC ($|a|<0.15$), which lies far to the left of almost every breakdown (log scale). (b) Variance ratios of hourly BTC returns (points, with 95\% robust intervals) against the formula \eqref{eq:vr} (lines) using the regression-estimated momentum gain ($a=-0.085$ in 2018--21, $-0.019$ in 2022--26, $\lambda=0.5$); a ratio of 1 is a pure random walk.}
+\label{fig:chaos}
+\end{figure}
+
+The empirical gains are far smaller. Table~\ref{tab:mom} reports the estimated $a$: it never exceeds $0.15$ in absolute value, about 20 times below the gain at which the illustrative skeleton's fixed point loses stability ($a\approx3.2$) and about 40 times below its onset of chaos; across the 1{,}000 random parameter sets the corresponding minimum margins are about 3-fold (instability, $a\ge0.45$) and more than 13-fold (chaos, $a\ge2.06$). The linear model \eqref{eq:bm} is stable for any $a<1$, so against that threshold the margin is about 7-fold. Hourly BTC therefore looks like Brownian motion with weak sentiment feedback, not like a system close to a chaotic regime. The BDS test does reject i.i.d.\ residuals in every year after GARCH(1,1)-$t$ standardisation ($|z|$ between 3.8 and 13.6; shuffled controls behave like $N(0,1)$ apart from one year with $|z|\le2.4$), so nonlinear dependence is present. But stochastic volatility, regime switching and fat tails also generate BDS rejections, and the test cannot distinguish them from low-dimensional chaos; we therefore treat it as evidence of nonlinearity, not of chaos.
+
+\subsection{Evidence on momentum and reversal}
+\begin{table}[!htbp]
+\centering\small
+\caption{Momentum gain $a$ (slope of $r_{t+1}$ on the trend belief $m_t$, $\lambda=0.5$), Newey--West $t$-statistics in parentheses. Volatility terciles use 2018--21 cut-offs.}
+\label{tab:mom}
+\begin{tabular}{lrr}
+\toprule
+Sample & 2018--21 & 2022--26 \\
+\midrule
+All bars & $-0.085$ ($-5.2$) & $-0.019$ ($-1.3$) \\
+Low volatility & $+0.140$ ($+3.9$) & $-0.004$ ($-0.2$) \\
+Medium volatility & $\ 0.000$ ($0.0$) & $+0.007$ ($+0.4$) \\
+High volatility & $-0.117$ ($-5.9$) & $-0.050$ ($-1.7$) \\
+Rule regime: trending ($\pm1$) & $-0.098$ ($-5.1$) & $-0.022$ ($-1.2$) \\
+Rule regime: flat (0) & $-0.057$ ($-1.7$) & $-0.014$ ($-0.6$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+At hourly frequency BTC is close to a random walk. Variance ratios are significantly below one at short horizons in 2018--21 ($\mathrm{VR}(2)=0.967$, $z=-2.2$; $\mathrm{VR}(4)=0.909$, $z=-3.4$) and indistinguishable from one in 2022--26 (all $|z|<1.2$). The one-lag momentum gain reproduces this profile: Equation~\eqref{eq:vr} with the regression-estimated $a$ gives $\mathrm{VR}(8)=0.879$ against $0.878$ in the data (2018--21) and $0.972$ against $0.972$ (2022--26), Figure~\ref{fig:chaos}(b). This check is not independent, since both come from the same sample, but it shows that single-lag feedback and multi-horizon variance structure are mutually consistent. A momentum signal chosen in 2018--21 has a negative out-of-sample $R^2$ ($-0.13\%$) in 2022--26.
+
+The sign of the feedback depends on volatility, as the psychology of Table~\ref{tab:psy} suggests: in calm markets trends are extended ($a=+0.14$, $t=3.9$), consistent with under-reaction and herding; in turbulent markets they are reversed ($a=-0.12$, $t=-5.9$), consistent with over-reaction and panic followed by liquidity-driven rebounds. Both effects vanish or weaken in 2022--26, although the difference in lag-1 autocorrelation between the periods ($-0.032$ versus $-0.010$) is not statistically significant (block-bootstrap 95\% CI of the difference $[-0.044,0.003]$) and is concentrated in a few crash hours: the 20 most extreme hours (e.g.\ 13 March 2020) account for 40\% of the 2018--21 lag-1 cross-product sum against 7\% in 2022--26, and rank autocorrelations are almost identical ($-0.076$ and $-0.062$). In contrast, the rule-based trending and flat regimes do \emph{not} separate the gain: it is negative in both. The state that matters for serial dependence is thus volatility, not the trend/flat label that practitioners use, which echoes the finding in Section~5.1 that the HMM separates bars by volatility. The negative hourly autocorrelation also shows that the 2018--21 profits of EMA crossovers did not come from hourly momentum; slower trends or the period's strong drift are more likely sources (not tested here).
+
+\subsection{Price impact, self-fulfilment and the decay of the edge}
+\label{sec:impact}
+The last row of Table~\ref{tab:psy} adds a coordination channel. Let $\phi_t$ be the share of capital following a rule, $f(n)$ the share of followers using exactly parameter $n$, $\psi$ the price impact of full adoption \citep{kyle1985} and $a_0+(1-a_0)\phi$ the share of the induced move absorbed by arbitrageurs. The self-fulfilling drift per hour of exposure is $D_n(\phi)=\Psi_n\phi(1-\phi)$ with $\Psi_n=\psi(1-a_0)f(n)$. If followers raise adoption with net perceived profit $\Pi_t=\mu_0+D_n(\phi_t)-c$ (cost $c$ per hour, crowding-independent edge $\mu_0<c$), faster after gains than after losses (confirmation bias), $\phi_{t+1}=\phi_t+\eta(\Pi_t)\Pi_t\phi_t(1-\phi_t)$ with $\eta^+\ge\eta^-$, adoption has an unstable critical mass and a stable crowding limit at which the net edge vanishes \citep{grossman1980}:
+\begin{equation}
+\boxed{\;D_n\approx\psi(1-a_0)f(n)\,\phi(1-\phi),\qquad \phi_{\text{crit}}\approx\frac{c-\mu_0}{\Psi_n},\qquad \text{sustainable iff }\Psi_n\ge4(c-\mu_0).\;}
+\label{eq:boxed}
+\end{equation}
+A given follower flow thus produces a drift proportional to price impact $\psi$, so one explanation of the decay is that sentiment-driven flow now moves prices less. We can measure $\psi$.
+
+\paragraph{Measuring impact.} We estimate Kyle's $\lambda$ as the slope of the hourly return (bp) on net aggressive buying, i.e.\ taker-buy minus taker-sell dollar volume (\$m), over trailing 720-hour windows that use only past data, and use the median of $|r_t|$ per dollar traded (Amihud) as a robustness measure. Table~\ref{tab:impact} shows that $\lambda$ fell from about 32 bp per \$m in 2018 to 1.5--1.8 in 2025--26, a 17-fold decline (Amihud: about 8-fold, mostly by 2021). Two caveats: part of the decline is mechanical (dollar volume rose 5--12 times and impact is typically concave in size), and $\lambda$ is a contemporaneous co-movement that also reflects flow-following, so it overstates causal impact.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Price impact and trend-following profit by year. $\lambda$: OLS slope of hourly return (bp) on net taker flow (\$m); Amihud: median $|r|$ (bp) per \$m traded; Sharpe: EMA 20/50, net of 5 bp.}
+\label{tab:impact}
+\begin{tabular}{lrrrr}
+\toprule
+Year & $\lambda$ (bp/\$m) & Amihud & Volume (\$m/h) & EMA 20/50 Sharpe \\
+\midrule
+2018 & 31.6 & 3.44 & 11 & 1.66 \\
+2019 & 10.8 & 2.35 & 14 & 1.09 \\
+2020 & 8.9 & 1.16 & 33 & 1.17 \\
+2021 & 3.3 & 0.41 & 132 & 0.39 \\
+2022 & 4.4 & 0.44 & 137 & $-0.08$ \\
+2023 & 4.3 & 0.45 & 105 & 0.01 \\
+2024 & 2.4 & 0.40 & 97 & 0.53 \\
+2025 & 1.5 & 0.33 & 88 & $-1.65$ \\
+2026 & 1.8 & 0.47 & 55 & 0.37 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Does the edge depend on impact?} We test this three ways with past-only $\lambda$ (standardised log values, HAC errors). (i)~\emph{Hourly momentum:} the interaction of the trend belief $m_t$ with $\ln\lambda$ is not positive: $-0.014$ ($t=-1.3$) pooled, $-0.044$ ($t=-2.0$) with a time trend, $-0.027$ ($t=-2.0$) in 2018--21 and $+0.011$ ($t=0.4$) in 2022--26 (Amihud: $-0.013$, $t=-1.3$). High impact is followed by reversal, as transient impact would imply, while the volatility interaction stays negative ($t$ between $-3.9$ and $-2.2$). (ii)~\emph{EMA 20/50 gross edge by impact tercile:} 0.07, 0.44 and 1.28 bp/h from low to high impact (the top tercile is significant, $t=2.7$). Within periods the gradient has the same sign (2018--21: 0.49, 1.04, 1.34; 2022--26: 0.01, 0.21, 0.32) but is significant only for the top tercile in 2018--21. (iii)~\emph{Monthly panel} (106 months): the gross edge on lagged $\ln\lambda$ has a positive coefficient in all nine specifications (three trend strategies, three control sets). With $\lambda$ alone, $t=2.6$ (EMA 20/50), $2.0$ (EMA 50/200) and $1.8$ (Donchian); with volatility and $|$monthly return$|$, $1.8$, $1.1$ and $0.6$; adding a time trend, $0.7$, $1.6$ and $0.8$. The data are therefore consistent with an impact-driven decay of the edge, but they cannot separate it from volatility or from anything else that trended over the sample (including growth of algorithmic participation and deeper liquidity): $\lambda$ itself is close to a downward time trend, and the within-trend variation is too weak to identify an effect.
+
+\paragraph{Bound in real units.} The focal-drift bounds of Section~5.3 (0.078 bp/h in 2018--21, 0.049 bp/h in 2022--26; $\hat D=\Delta S\,\sigma_h/\sqrt{8760}$ with $\sigma_h=71$ bp, upper limits at 1.96 permutation standard deviations) can now be expressed as order flow. With median $\lambda$ of 10.8 and 2.9 bp per \$m, they imply that net aggressive flow attributable to the choice of focal parameters is at most about \$7k and \$17k per hour, roughly 0.02\% of hourly volume (\$47m and \$97m). This inherits the caveat that $\lambda$ may overstate causal impact, which would make the flow bound too tight. In terms of the model, if crowding were near its peak ($\phi\approx\tfrac12$), $\Psi_f\lesssim0.31$ and $0.20$ bp/h, so by \eqref{eq:boxed} a purely self-fulfilling edge could sustain only rules with net cost $c-\mu_0\lesssim0.05$--$0.08$ bp/h; at 5 bp per side the tested rules cost $0.06$ (EMA 50/200) to $0.76$ (MACD) bp/h in 2022--26. The null is consistent with few followers, with saturation after arbitrage, or with dispersed parameter use, which we cannot separate without direct measures of adoption.
+
+\section{Discussion}
+The clearest pattern is a decline in the profitability of EMA 20/50: the Sharpe ratio fell from 1.08 to $-0.15$, a difference of 1.23 (circular block-bootstrap 95\% CI $[0.04,2.42]$, 10-day blocks, each period resampled separately). The decline is therefore only marginally distinguishable from zero, and each period's Sharpe ratio is itself imprecise (1.08, CI $[0.28,1.88]$; $-0.15$, CI $[-1.09,0.75]$). For EMA 50/200 the fall is smaller (0.45 to 0.17, a difference of 0.28), yearly Sharpe ratios are noisy (2024 and 2026 are positive), and raw MACD and Donchian never earned a positive net Sharpe ratio in 2018--21 at 5 bp. The decline is consistent with the adaptive-markets view \citep{lo2004} and with post-publication decay of anomalies \citep{mclean2016}, but our design cannot attribute it to competition or crowding: 2018--21 also includes an unusually persistent bull run, volatility roughly halved over the sample, and a single split offers few independent trend cycles. Price impact per dollar of order flow fell about 17-fold, which fits the idea that sentiment-driven flow now moves prices less, but this coincides with deeper liquidity from many sources, and the tests of Section~\ref{sec:impact} cannot separate impact from volatility or a time trend.
+
+On the question motivating the study, the answer is mixed. Rule-based regimes order subsequent returns sensibly, and restricting \emph{mean-reversion} strategies to flat regimes tends to help, in line with what practitioners teach (ADX measures the absence of trend directly). Yet the improvements are not statistically reliable after multiple-testing control, they are partly due to lower turnover, and they rarely turn a losing strategy into a profitable one after realistic costs. HMM regimes, estimated without reference to trading rules, mostly capture volatility; their trend-based labelling does not generalise. The absence of a focal-parameter effect argues against a simple self-fulfilling mechanism in \emph{parameter choice}, although it does not exclude self-fulfilment through other channels such as order clustering around round-number price levels \citep{osler2003}, which would require tick or order-book data. As Section~\ref{sec:model} shows, such a null is equally consistent with too few followers, saturation after arbitrage, and dispersed parameter choice, and it bounds the focal drift at a level that could sustain only the slowest rules.
+
+On the psychological side, hourly BTC behaves close to Brownian motion with weak, state-dependent feedback: momentum in calm markets, reversal in turbulent ones, and neither in 2022--26. The pattern fits under-reaction and herding in calm conditions and over-reaction and panic in turbulence, but we infer psychology from prices alone, and liquidity provision or microstructure effects would produce similar signs. The estimated feedback is far below the gains at which the model turns unstable or chaotic; chaos is therefore a theoretical possibility rather than an empirical feature of this market at this frequency.
+
+\subsection*{Limitations}
+(1) One asset, one exchange and one split, so only a handful of independent trend cycles; extending the study to more assets would strengthen it and is left to future work; (2) fills at the bar close with no slippage, market impact or funding costs, which flatters high-turnover strategies; (3) the main HMM is fitted once, which may disadvantage it, although a walk-forward re-fit (Section 5.2) gives the same conclusions; (4) strategy parameters are textbook defaults, so we speak to \emph{popular} rules, not to the best achievable performance; (5) \textbf{researcher degrees of freedom}: The HMM state labelling was revised during the analysis (initially by mean hourly return, then by the trend measure); the reported version is the final one, and the Holm correction covers only the 36 main comparisons; the 12 walk-forward comparisons were tested separately, and over all 48 none survives. (6) price impact $\lambda$ is a contemporaneous regression coefficient, not causal impact, and the monthly panel has 106 observations with a trending regressor; (7) the behavioural model is stylised: its chaotic skeleton uses illustrative parameters from a random search (supplemented by a 1{,}000-set robustness check whose parameter ranges are our own choice), the momentum gain is estimated at a single memory $\lambda$, psychology is inferred from prices, and the BDS test cannot separate chaos from stochastic volatility; (8) Sharpe ratios close to zero are sensitive to small implementation details: one extra bar of execution delay moves EMA 20/50 in 2022--26 from $-0.15$ to $-0.05$, so the post-2021 result is better read as ``no longer clearly profitable'' than as a precisely measured loss; (9) indicators start on 1 January 2018 without a separate warm-up period, and a different ADX initialisation over the first two days changed a few rule-filtered 2018--21 Sharpe ratios by at most 0.07, with no change to any conclusion.
+
+\section{Conclusion}
+On hourly BTC/USDT from 2018 to 2026, practitioner regime rules contain some directional information, but it is small and does not make classic strategies reliably profitable after costs. The EMA-crossover strategies earned their excess returns in 2018--21 and lost them afterwards; regime filters did not rescue them, and the benefits of filtering mean-reversion strategies are not statistically distinguishable from zero once multiple testing is accounted for. HMM regimes and a rule/HMM hybrid add little. Textbook parameters show no special performance, price impact per dollar of order flow fell 17-fold but cannot be separated from volatility or a time trend as the cause of that decay, and a behavioural model of Brownian motion with sentiment feedback places hourly BTC far from the chaotic regime, with momentum in calm and reversal in turbulent markets in 2018--21 and neither afterwards. Future work should repeat the study across assets and time scales, test regimes with intraday data and order-flow features (e.g.\ taker-buy volume), and use more assets.
+
+\paragraph{Reproducibility.} Code, result tables and instructions for downloading the data are in the public GitHub repository \url{https://github.com/hripsime7/btc-regime-detection}; questions to \texttt{hripsimeisakhanyan3@gmail.com}. The hourly BTC/USDT file is not redistributed.
+
+\begin{thebibliography}{99}\footnotesize\setlength\itemsep{0pt}\setlength\parskip{0pt}
+\bibitem[Bachelier(1900)]{bachelier1900} Bachelier, L. (1900). Th{\'e}orie de la sp{\'e}culation. \emph{Annales scientifiques de l'{\'E}cole Normale Sup{\'e}rieure} 17, 21--86.
+\bibitem[Barberis et al.(1998)]{barberis1998} Barberis, N., Shleifer, A., Vishny, R. (1998). A model of investor sentiment. \emph{Journal of Financial Economics} 49(3), 307--343.
+\bibitem[Bikhchandani et al.(1992)]{bikhchandani1992} Bikhchandani, S., Hirshleifer, D., Welch, I. (1992). A theory of fads, fashion, custom, and cultural change as informational cascades. \emph{Journal of Political Economy} 100(5), 992--1026.
+\bibitem[Bollinger(2002)]{bollinger2002} Bollinger, J. (2002). \emph{Bollinger on Bollinger Bands}. McGraw-Hill.
+\bibitem[Brock et al.(1992)]{brock1992} Brock, W., Lakonishok, J., LeBaron, B. (1992). Simple technical trading rules and the stochastic properties of stock returns. \emph{Journal of Finance} 47(5), 1731--1764.
+\bibitem[Brock and Hommes(1998)]{brock1998} Brock, W. A., Hommes, C. H. (1998). Heterogeneous beliefs and routes to chaos in a simple asset pricing model. \emph{Journal of Economic Dynamics and Control} 22(8--9), 1235--1274.
+\bibitem[Brock et al.(1996)]{bds1996} Brock, W. A., Dechert, W. D., Scheinkman, J. A., LeBaron, B. (1996). A test for independence based on the correlation dimension. \emph{Econometric Reviews} 15(3), 197--235.
+\bibitem[Cortese et al.(2023)]{cortese2023} Cortese, F., Kolm, P., Lindstr{\"o}m, E. (2023). What drives cryptocurrency returns? A sparse statistical jump model approach. \emph{Digital Finance} 5, 483--518.
+\bibitem[Daniel et al.(1998)]{daniel1998} Daniel, K., Hirshleifer, D., Subrahmanyam, A. (1998). Investor psychology and security market under- and overreactions. \emph{Journal of Finance} 53(6), 1839--1885.
+\bibitem[DeLong et al.(1990)]{delong1990} De Long, J. B., Shleifer, A., Summers, L. H., Waldmann, R. J. (1990). Positive feedback investment strategies and destabilizing rational speculation. \emph{Journal of Finance} 45(2), 379--395.
+\bibitem[Grossman and Stiglitz(1980)]{grossman1980} Grossman, S. J., Stiglitz, J. E. (1980). On the impossibility of informationally efficient markets. \emph{American Economic Review} 70(3), 393--408.
+\bibitem[Hamilton(1989)]{hamilton1989} Hamilton, J. D. (1989). A new approach to the economic analysis of nonstationary time series and the business cycle. \emph{Econometrica} 57(2), 357--384.
+\bibitem[Holm(1979)]{holm1979} Holm, S. (1979). A simple sequentially rejective multiple test procedure. \emph{Scandinavian Journal of Statistics} 6(2), 65--70.
+\bibitem[Hong and Stein(1999)]{hong1999} Hong, H., Stein, J. C. (1999). A unified theory of underreaction, momentum trading, and overreaction in asset markets. \emph{Journal of Finance} 54(6), 2143--2184.
+\bibitem[Jegadeesh and Titman(1993)]{jegadeesh1993} Jegadeesh, N., Titman, S. (1993). Returns to buying winners and selling losers: implications for stock market efficiency. \emph{Journal of Finance} 48(1), 65--91.
+\bibitem[Kahneman and Tversky(1979)]{kahneman1979} Kahneman, D., Tversky, A. (1979). Prospect theory: an analysis of decision under risk. \emph{Econometrica} 47(2), 263--291.
+\bibitem[Koki et al.(2022)]{koki2022} Koki, C., Leonardos, S., Piliouras, G. (2022). Exploring the predictability of cryptocurrencies via Bayesian hidden Markov models. \emph{Research in International Business and Finance} 59, 101554.
+\bibitem[Kyle(1985)]{kyle1985} Kyle, A. S. (1985). Continuous auctions and insider trading. \emph{Econometrica} 53(6), 1315--1335.
+\bibitem[Lo(2004)]{lo2004} Lo, A. W. (2004). The adaptive markets hypothesis. \emph{Journal of Portfolio Management} 30(5), 15--29.
+\bibitem[Lo and MacKinlay(1988)]{lo1988} Lo, A. W., MacKinlay, A. C. (1988). Stock market prices do not follow random walks: evidence from a simple specification test. \emph{Review of Financial Studies} 1(1), 41--66.
+\bibitem[Lo et al.(2000)]{lo2000} Lo, A. W., Mamaysky, H., Wang, J. (2000). Foundations of technical analysis: computational algorithms, statistical inference, and empirical implementation. \emph{Journal of Finance} 55(4), 1705--1765.
+\bibitem[McLean and Pontiff(2016)]{mclean2016} McLean, R. D., Pontiff, J. (2016). Does academic research destroy stock return predictability? \emph{Journal of Finance} 71(1), 5--32.
+\bibitem[Merton(1948)]{merton1948} Merton, R. K. (1948). The self-fulfilling prophecy. \emph{The Antioch Review} 8(2), 193--210.
+\bibitem[Moskowitz et al.(2012)]{moskowitz2012} Moskowitz, T. J., Ooi, Y. H., Pedersen, L. H. (2012). Time series momentum. \emph{Journal of Financial Economics} 104(2), 228--250.
+\bibitem[Osler(2000)]{osler2000} Osler, C. L. (2000). Support for resistance: technical analysis and intraday exchange rates. \emph{Federal Reserve Bank of New York Economic Policy Review} 6(2), 53--68.
+\bibitem[Osler(2003)]{osler2003} Osler, C. L. (2003). Currency orders and exchange rate dynamics: an explanation for the predictive success of technical analysis. \emph{Journal of Finance} 58(5), 1791--1819.
+\bibitem[Rabiner(1989)]{rabiner1989} Rabiner, L. R. (1989). A tutorial on hidden Markov models and selected applications in speech recognition. \emph{Proceedings of the IEEE} 77(2), 257--286.
+\bibitem[Schelling(1960)]{schelling1960} Schelling, T. C. (1960). \emph{The Strategy of Conflict}. Harvard University Press.
+\bibitem[Sullivan et al.(1999)]{sullivan1999} Sullivan, R., Timmermann, A., White, H. (1999). Data-snooping, technical trading rule performance, and the bootstrap. \emph{Journal of Finance} 54(5), 1647--1691.
+\bibitem[Tversky and Kahneman(1974)]{tversky1974} Tversky, A., Kahneman, D. (1974). Judgment under uncertainty: heuristics and biases. \emph{Science} 185(4157), 1124--1131.
+\bibitem[Wilder(1978)]{wilder1978} Wilder, J. W. (1978). \emph{New Concepts in Technical Trading Systems}. Trend Research.
+\end{thebibliography}
+\end{document}
