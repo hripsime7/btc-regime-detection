@@ -41,5 +41,7 @@ of Brownian motion with sentiment feedback locates BTC relative to chaos, and pr
 One asset, one exchange, one split; the HMM state labelling was revised during the analysis; the
 Holm correction covers only the 36 reported comparisons. See the Limitations section of the paper.
 
+AI assistance: an AI language model (Claude, Anthropic) was used as a tool for language editing, drafting, and writing and reviewing code. The author directed the work, owns the code and results, and is responsible for the content.
+
 ## License
 Code: MIT. Paper text: all rights reserved by the author until published elsewhere.
